@@ -30,7 +30,7 @@ enum DashboardPage: Int, CaseIterable, Identifiable {
         case .photos: return "Photos"
         case .countdown: return "Countdown"
         case .coopPlacements: return "Co-op Placements"
-        case .techWeek: return "Tech Week"
+        case .techWeek: return "Tech Week / Featured"
         }
     }
 
@@ -62,6 +62,7 @@ final class DashboardSettings {
     private static let ratiosKey = "rotation.ratios"
     private static let enabledKey = "rotation.enabled"
     private static let pageDotsKey = "rotation.showPageDots"
+    private static let holidayModeKey = "dashboard.holidayMode"
 
     /// Share of the loop, per page. Meaningful for switched-on pages; for switched-off
     /// pages it is remembered so the ratio comes back when the page is switched on again.
@@ -70,6 +71,11 @@ final class DashboardSettings {
 
     var showPageDots: Bool {
         didSet { UserDefaults.standard.set(showPageDots, forKey: Self.pageDotsKey) }
+    }
+
+    /// Light snow over every page, and photos change every 10 seconds instead of 30
+    var holidayMode: Bool {
+        didSet { UserDefaults.standard.set(holidayMode, forKey: Self.holidayModeKey) }
     }
 
     /// Dashboard 2 : Calendar 3 : Co-op 2 : Tech Week 3, with Logo, Photos and
@@ -89,6 +95,7 @@ final class DashboardSettings {
         enabled = storedEnabled.count == count ? storedEnabled : Self.defaultEnabled
 
         showPageDots = defaults.object(forKey: Self.pageDotsKey) as? Bool ?? true
+        holidayMode = defaults.bool(forKey: Self.holidayModeKey)
     }
 
     // MARK: Reading

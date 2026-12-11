@@ -43,6 +43,10 @@ struct DashboardSettingsView: View {
             pageDotsRow
                 .focusSection()
 
+            holidayModeRow
+                .padding(.top, 20)
+                .focusSection()
+
             Spacer()
 
             HStack(spacing: 48) {
@@ -176,6 +180,36 @@ struct DashboardSettingsView: View {
                 settings.showPageDots.toggle()
             } label: {
                 Text(settings.showPageDots ? "On" : "Off")
+                    .font(.system(size: 24, weight: .semibold))
+                    .frame(width: 100, height: 56)
+            }
+            .buttonStyle(.card)
+
+            Spacer()
+        }
+        .foregroundColor(textColor)
+    }
+
+    // MARK: - Holiday Mode
+    private var holidayModeRow: some View {
+        HStack(spacing: 26) {
+            Image(systemName: "snowflake")
+                .font(.system(size: 28, weight: .medium))
+                .frame(width: 44)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Holiday mode")
+                    .font(.system(size: 30, weight: .medium))
+                Text("Light snow over every page, and photos change every 10 seconds instead of 30")
+                    .font(.system(size: 22))
+                    .foregroundColor(textColor.opacity(0.6))
+            }
+            .frame(width: 700, alignment: .leading)
+
+            Button {
+                settings.holidayMode.toggle()
+            } label: {
+                Text(settings.holidayMode ? "On" : "Off")
                     .font(.system(size: 24, weight: .semibold))
                     .frame(width: 100, height: 56)
             }

@@ -31,7 +31,7 @@ struct TVDashboardView: View {
     @State private var shuffleTimer: Timer?
 
     // ✨ NEW: Page sliding for Apple TV interface
-    @State private var currentPage = 0
+    @State private var currentPage = UserDefaults.standard.integer(forKey: "debug.startPage") // launch argument `-debug.startPage N` opens on page N (0 otherwise)
     @State private var slidingTimer: Timer?
     private let pageCount = DashboardPage.allCases.count
 
@@ -65,6 +65,14 @@ struct TVDashboardView: View {
     // Tech Week programme, derived from the same Locarius feed as the calendar.
     // Held in state rather than recomputed, because it is read many times per redraw.
     @State private var techWeek = TechWeekSchedule(events: [])
+
+    // One-off events from the same feed (the End of Year Mixer). Page 6 shows these when there is no Tech Week.
+    @State private var featuredEvents = TechWeekSchedule(featuredIn: [])
+
+    /// What page 6 shows: Tech Week while there is one, otherwise the featured events
+    private var slideshowSchedule: TechWeekSchedule {
+        techWeek.isEmpty ? featuredEvents : techWeek
+    }
 
     // Co-op Placements roster, read once from the bundled JSON
     @State private var coopStudents: [CoopStudent] = []
@@ -142,7 +150,7 @@ struct TVDashboardView: View {
                         // Page 6: Tech Week slideshow — drops out of the rotation on its
                         // own whenever Locarius has no Tech Week sessions, and comes back
                         // by itself when next year's are published.
-                        TechWeekSlideshowView(schedule: techWeek, isVisible: currentPage == 6)
+                        TechWeekSlideshowView(schedule: slideshowSchedule, isVisible: currentPage == 6)
                             .frame(width: geometry.size.width, height: geometry.size.height)
                             .offset(x: CGFloat(6 - currentPage) * geometry.size.width)
                     }
@@ -181,6 +189,13 @@ struct TVDashboardView: View {
 //                    }
 //                    .padding(.bottom, 80)
 //                }
+            }
+
+            // Holiday mode — light snow over every page, under the menus and settings
+            if settings.holidayMode {
+                SnowfallView()
+                    .transition(.opacity)
+                    .zIndex(0.5)
             }
 
             // Sidebar overlay (Apple TV+ style)
@@ -275,17 +290,17 @@ struct TVDashboardView: View {
                 .zIndex(4)
             }
 
-            // Pitch timer — above everything, including settings - COMMENTED OUT (not needed for now)
-//            if showPitchTimer {
-//                PitchTimerView {
-//                    withAnimation(.easeInOut(duration: 0.3)) {
-//                        showPitchTimer = false
-//                    }
-//                    startSlidingTimer()
-//                }
-//                .transition(.opacity)
-//                .zIndex(5)
-//            }
+            // Pitch timer — above everything, including settings
+            if showPitchTimer {
+                PitchTimerView {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        showPitchTimer = false
+                    }
+                    startSlidingTimer()
+                }
+                .transition(.opacity)
+                .zIndex(5)
+            }
         }
         #if os(tvOS)
         .overlay {
@@ -547,7 +562,7 @@ struct TVDashboardView: View {
                         Image(systemName: "sparkles.tv")
                             .font(.system(size: 26, weight: .medium))
                             .frame(width: 30)
-                        Text("Tech Week")
+                        Text(slideshowSchedule.isTechWeek ? "Tech Week" : "Featured Event")
                             .font(.system(size: 32, weight: .medium))
                     }
                     .foregroundColor(colorScheme == .dark ? .white : .black)
@@ -557,30 +572,30 @@ struct TVDashboardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.card)
-                .disabled(techWeek.isEmpty)
+                .disabled(!slideshowSchedule.hasUpcoming(at: Date()))
 
-                // Pitch Timer button - COMMENTED OUT (not needed for now)
-//                Button {
-//                    withAnimation(.easeInOut(duration: 0.3)) {
-//                        showSidebar = false
-//                        showPitchTimer = true
-//                    }
-//                    stopSlidingTimer()
-//                } label: {
-//                    HStack(spacing: 20) {
-//                        Image(systemName: "stopwatch")
-//                            .font(.system(size: 26, weight: .medium))
-//                            .frame(width: 30)
-//                        Text("Pitch Timer")
-//                            .font(.system(size: 32, weight: .medium))
-//                    }
-//                    .foregroundColor(colorScheme == .dark ? .white : .black)
-//                    .frame(maxWidth: .infinity, alignment: .leading)
-//                    .padding(.horizontal, 36)
-//                    .padding(.vertical, 16)
-//                    .contentShape(Rectangle())
-//                }
-//                .buttonStyle(.card)
+                // Pitch Timer button
+                Button {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        showSidebar = false
+                        showPitchTimer = true
+                    }
+                    stopSlidingTimer()
+                } label: {
+                    HStack(spacing: 20) {
+                        Image(systemName: "stopwatch")
+                            .font(.system(size: 26, weight: .medium))
+                            .frame(width: 30)
+                        Text("Pitch Timer")
+                            .font(.system(size: 32, weight: .medium))
+                    }
+                    .foregroundColor(colorScheme == .dark ? .white : .black)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 36)
+                    .padding(.vertical, 16)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.card)
 
                 // Settings button
                 Button {
@@ -1526,13 +1541,20 @@ struct TVDashboardView: View {
     }
 
     /// The pages the rotation actually visits — whatever is switched on in settings, minus
-    /// Tech Week once the Locarius feed has no sessions left and Co-op Placements while the
+    /// Tech Week / Featured once its last session has finished and Co-op Placements while the
     /// roster is empty, so those pages drop out on their own.
     private var rotationPages: [DashboardPage] {
-        settings.rotation.filter { page in
+        // While a featured event is on (the mixer), the screen stays on it
+        if !slideshowSchedule.isTechWeek,
+           slideshowSchedule.sessions.contains(where: { $0.isHappeningNow(at: Date()) })
+            || UserDefaults.standard.bool(forKey: "debug.forceLive") {
+            return [.techWeek]
+        }
+
+        return settings.rotation.filter { page in
             switch page {
             case .coopPlacements: return !coopStudents.isEmpty
-            case .techWeek: return !techWeek.isEmpty
+            case .techWeek: return slideshowSchedule.hasUpcoming(at: Date())
             default: return true
             }
         }
@@ -1555,7 +1577,14 @@ struct TVDashboardView: View {
             nextPage = pages[0]
         }
 
-        guard nextPage != current else { return } // only one page rotating, nothing to schedule
+        // Only one page rotating: look again in a minute, so the rotation resumes once
+        // a featured event that is holding the screen has finished
+        guard nextPage != current else {
+            slidingTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { [self] _ in
+                scheduleNextPageTransition()
+            }
+            return
+        }
 
         // A page holds for its ratio's worth of screen time; a sidebar-only page gets a
         // default minute before the rotation takes over again.
@@ -1595,7 +1624,7 @@ struct TVDashboardView: View {
 
         print("📸 Starting photo timer. Total photos: \(albumPhotos.count), Starting at index: \(currentPhotoIndex)")
 
-        photoTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [self] _ in
+        photoTimer = Timer.scheduledTimer(withTimeInterval: settings.holidayMode ? 10.0 : 30.0, repeats: true) { [self] _ in
             print("📸 Photo timer fired! Current index: \(currentPhotoIndex), Total photos: \(albumPhotos.count)")
 
             // Guard against empty album
@@ -1892,6 +1921,7 @@ struct TVDashboardView: View {
                 await MainActor.run {
                     events = fetchedEvents
                     techWeek = TechWeekSchedule(events: fetchedEvents)
+                    featuredEvents = TechWeekSchedule(featuredIn: fetchedEvents)
                     isLoadingEvents = false
                     updateCountdownEvent()
                     print("📅 Fetched \(fetchedEvents.count) events for calendar")

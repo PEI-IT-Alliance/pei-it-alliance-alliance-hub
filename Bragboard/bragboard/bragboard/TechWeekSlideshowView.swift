@@ -40,7 +40,15 @@ struct TechWeekSlideshowView: View {
         ZStack {
             palette.gradient.ignoresSafeArea()
 
-            if let session = currentSession {
+            if let session = currentSession, !schedule.isTechWeek {
+                FeaturedEventSlide(
+                    session: session,
+                    poster: poster?.image,
+                    dayHeadline: dayHeadline(for: session),
+                    status: statusText(for: session),
+                    isLive: session.isHappeningNow(at: now)
+                )
+            } else if let session = currentSession {
                 VStack(spacing: 0) {
                     header
                     sessionSlide(session)
@@ -80,7 +88,7 @@ struct TechWeekSlideshowView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 30) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("PEI TECH WEEK")
+                Text(schedule.isTechWeek ? "PEI TECH WEEK" : "FEATURED EVENT")
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .foregroundColor(.white)
 
@@ -254,9 +262,13 @@ struct TechWeekSlideshowView: View {
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
 
-                Text("peiitalliance.com/tech-week/2026")
+                Text(schedule.isTechWeek
+                     ? "peiitalliance.com/tech-week/2026"
+                     : session.url.replacingOccurrences(of: "https://", with: ""))
                     .font(.system(size: 20, weight: .medium))
                     .foregroundColor(.white.opacity(0.8))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
         }
     }

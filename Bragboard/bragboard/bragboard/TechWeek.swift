@@ -202,9 +202,13 @@ extension LocariusEvent {
 /// that already contains a branded session. The second rule picks up the recurring sessions that run
 /// during the week without the prefix (AI Together), and it means the whole feature switches itself
 /// off once the week has passed without any code change.
+///
+/// Outside Tech Week the same page shows the featured events instead — see `init(featuredIn:)`.
 struct TechWeekSchedule {
     let sessions: [LocariusEvent]
     let days: [Date]
+    /// False for a featured-events schedule: the slideshow then drops its Tech Week header and link
+    let isTechWeek: Bool
 
     init(events: [LocariusEvent]) {
         let calendar = Calendar.current
@@ -221,7 +225,21 @@ struct TechWeekSchedule {
             return brandedDays.contains(calendar.startOfDay(for: date))
         }
 
-        sessions = matching.sorted { first, second in
+        self.init(sessions: matching, isTechWeek: true)
+    }
+
+    /// The one-off events in the feed (The Foundry's End of Year Mixer). An event whose name appears
+    /// only once is a special event; a name that repeats is a weekly series like Night Shift or
+    /// AI Together, which the calendar already covers.
+    init(featuredIn events: [LocariusEvent]) {
+        let nameCounts = Dictionary(events.map { ($0.name, 1) }, uniquingKeysWith: +)
+        self.init(sessions: events.filter { nameCounts[$0.name] == 1 }, isTechWeek: false)
+    }
+
+    private init(sessions unsorted: [LocariusEvent], isTechWeek: Bool) {
+        let calendar = Calendar.current
+
+        sessions = unsorted.sorted { first, second in
             let firstDate = first.startDate ?? Date.distantFuture
             let secondDate = second.startDate ?? Date.distantFuture
             return firstDate < secondDate
@@ -229,18 +247,26 @@ struct TechWeekSchedule {
 
         let sessionDays: [Date] = sessions.compactMap { $0.startDate }.map { calendar.startOfDay(for: $0) }
         days = Set(sessionDays).sorted()
+        self.isTechWeek = isTechWeek
     }
 
     var isEmpty: Bool { sessions.isEmpty }
 
+    /// False once every session has finished. The feed is only fetched at launch, so this is what
+    /// takes the page out of the rotation after the last session, without waiting for a refetch.
+    func hasUpcoming(at now: Date) -> Bool {
+        sessions.contains { ($0.endDateEstimate ?? .distantPast) > now }
+    }
+
     var startDate: Date? { days.first }
     var endDate: Date? { days.last }
 
-    /// "Aug 9 – 14" — shown in the slideshow header
+    /// "Aug 9 – 14" — shown in the slideshow header. A single day is just "Dec 11".
     var dateRangeLabel: String {
         guard let startDate, let endDate else { return "" }
         let month = DateFormatter()
         month.dateFormat = "MMM d"
+        if startDate == endDate { return month.string(from: startDate) }
         let day = DateFormatter()
         day.dateFormat = "d"
         return "\(month.string(from: startDate)) – \(day.string(from: endDate))"
