@@ -26,6 +26,7 @@ struct TechWeekSlideshowView: View {
     @State private var clockTimer: Timer?
     @State private var poster: TechWeekPoster?
     @State private var palette: TechWeekPalette = .brand
+    @AppStorage(DashboardSettings.eventLoopKey) private var eventLoopAlwaysOn = false
 
     private var sessions: [LocariusEvent] {
         schedule.liveSessions(at: now)
@@ -40,7 +41,10 @@ struct TechWeekSlideshowView: View {
         ZStack {
             palette.gradient.ignoresSafeArea()
 
-            if let session = currentSession, !schedule.isTechWeek {
+            if eventLoopAlwaysOn {
+                // Settings → Event loop → Always on: the loop, whatever the time, even once the event has ended
+                LiveMixerView(poster: poster?.image, title: currentSession?.techWeekTitle ?? "The Foundry’s End of Year Mixer")
+            } else if let session = currentSession, !schedule.isTechWeek {
                 FeaturedEventSlide(
                     session: session,
                     poster: poster?.image,

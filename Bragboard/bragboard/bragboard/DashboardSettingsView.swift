@@ -38,13 +38,17 @@ struct DashboardSettingsView: View {
             loopSummary
 
             Divider()
-                .padding(.vertical, 24)
+                .padding(.vertical, 12)
 
             pageDotsRow
                 .focusSection()
 
             holidayModeRow
-                .padding(.top, 20)
+                .padding(.top, 8)
+                .focusSection()
+
+            eventLoopRow
+                .padding(.top, 8)
                 .focusSection()
 
             Spacer()
@@ -200,7 +204,7 @@ struct DashboardSettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Holiday mode")
                     .font(.system(size: 30, weight: .medium))
-                Text("Light snow over every page, and photos change every 10 seconds instead of 30")
+                Text("Light snow over every page, and photos change every 10 seconds")
                     .font(.system(size: 22))
                     .foregroundColor(textColor.opacity(0.6))
             }
@@ -212,6 +216,36 @@ struct DashboardSettingsView: View {
                 Text(settings.holidayMode ? "On" : "Off")
                     .font(.system(size: 24, weight: .semibold))
                     .frame(width: 100, height: 56)
+            }
+            .buttonStyle(.card)
+
+            Spacer()
+        }
+        .foregroundColor(textColor)
+    }
+
+    // MARK: - Event Loop
+    private var eventLoopRow: some View {
+        HStack(spacing: 26) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 28, weight: .medium))
+                .frame(width: 44)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Event loop")
+                    .font(.system(size: 30, weight: .medium))
+                Text("Auto plays the event loop only during the event. Always on keeps the TV on it until switched back.")
+                    .font(.system(size: 22))
+                    .foregroundColor(textColor.opacity(0.6))
+            }
+            .frame(width: 700, alignment: .leading)
+
+            Button {
+                settings.eventLoopAlwaysOn.toggle()
+            } label: {
+                Text(settings.eventLoopAlwaysOn ? "Always on" : "Auto")
+                    .font(.system(size: 24, weight: .semibold))
+                    .frame(width: 160, height: 56)
             }
             .buttonStyle(.card)
 

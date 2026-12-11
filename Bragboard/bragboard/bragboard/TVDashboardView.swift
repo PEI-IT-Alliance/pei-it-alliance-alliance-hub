@@ -361,11 +361,23 @@ struct TVDashboardView: View {
             // Load the Co-op Placements roster from the bundle
             coopStudents = CoopStudent.loadRoster()
 
+            // Event loop set to "Always on": open straight onto it (after a restart, say)
+            if settings.eventLoopAlwaysOn {
+                currentPage = DashboardPage.techWeek.rawValue
+            }
+
             // Start whichever timers the opening page needs
             pageTimers(for: currentPage)
         }
         .onChange(of: currentPage) { _, page in
             pageTimers(for: page)
+        }
+        .onChange(of: settings.eventLoopAlwaysOn) { _, alwaysOn in
+            // Go straight to the event loop when switched on; when switched off, the normal rotation picks up
+            if alwaysOn {
+                withAnimation(.easeInOut(duration: 1.0)) { currentPage = DashboardPage.techWeek.rawValue }
+            }
+            scheduleNextPageTransition()
         }
         .onDisappear {
             // Clean up timers
@@ -1545,9 +1557,10 @@ struct TVDashboardView: View {
     /// roster is empty, so those pages drop out on their own.
     private var rotationPages: [DashboardPage] {
         // While a featured event is on (the mixer), the screen stays on it
-        if !slideshowSchedule.isTechWeek,
-           slideshowSchedule.sessions.contains(where: { $0.isHappeningNow(at: Date()) })
-            || UserDefaults.standard.bool(forKey: "debug.forceLive") {
+        // (or always, when Settings → Event loop is "Always on")
+        let featuredIsOn = !slideshowSchedule.isTechWeek
+            && slideshowSchedule.sessions.contains(where: { $0.isHappeningNow(at: Date()) })
+        if featuredIsOn || settings.eventLoopAlwaysOn || UserDefaults.standard.bool(forKey: "debug.forceLive") {
             return [.techWeek]
         }
 

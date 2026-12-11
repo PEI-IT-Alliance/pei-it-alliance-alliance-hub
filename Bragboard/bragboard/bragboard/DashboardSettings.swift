@@ -63,6 +63,7 @@ final class DashboardSettings {
     private static let enabledKey = "rotation.enabled"
     private static let pageDotsKey = "rotation.showPageDots"
     private static let holidayModeKey = "dashboard.holidayMode"
+    static let eventLoopKey = "dashboard.eventLoopAlwaysOn"
 
     /// Share of the loop, per page. Meaningful for switched-on pages; for switched-off
     /// pages it is remembered so the ratio comes back when the page is switched on again.
@@ -76,6 +77,12 @@ final class DashboardSettings {
     /// Light snow over every page, and photos change every 10 seconds instead of 30
     var holidayMode: Bool {
         didSet { UserDefaults.standard.set(holidayMode, forKey: Self.holidayModeKey) }
+    }
+
+    /// Off (Auto): the event loop plays only while the featured event is on.
+    /// On (Always on): the TV stays on the event loop until this is switched off.
+    var eventLoopAlwaysOn: Bool {
+        didSet { UserDefaults.standard.set(eventLoopAlwaysOn, forKey: Self.eventLoopKey) }
     }
 
     /// Dashboard 2 : Calendar 3 : Co-op 2 : Tech Week 3, with Logo, Photos and
@@ -96,6 +103,7 @@ final class DashboardSettings {
 
         showPageDots = defaults.object(forKey: Self.pageDotsKey) as? Bool ?? true
         holidayMode = defaults.bool(forKey: Self.holidayModeKey)
+        eventLoopAlwaysOn = defaults.bool(forKey: Self.eventLoopKey)
     }
 
     // MARK: Reading
