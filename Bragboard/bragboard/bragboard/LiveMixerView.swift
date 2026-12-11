@@ -482,7 +482,7 @@ private struct PosterFill: View {
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .blur(radius: blur)
+            .blur(radius: poster == nil ? 0 : blur) // a plain colour blurred would let the page behind show at the edges
             .clipped()
         }
         .ignoresSafeArea()
